@@ -2,7 +2,7 @@
 //!
 //! 对应 Java: org.ofdrw.core.basicStructure.ofd.docInfo.CT_DocInfo
 
-use chrono::NaiveDateTime;
+use time::PlainDateTime;
 
 use crate::model::bookmarks::Bookmarks;
 use crate::model::custom_datas::CustomDatas;
@@ -30,14 +30,14 @@ pub struct OfdMetadata {
     /// 创建应用程序版本（ofd:CreatorVersion）。
     pub creator_version: Option<String>,
     /// 创建日期（ofd:CreationDate）。
-    pub creation_date: Option<NaiveDateTime>,
+    pub creation_date: Option<PlainDateTime>,
     /// 创建日期原始文本（ofd:CreationDate），roundtrip 保真用。
     ///
     /// 保留 OFD 文件中 `<ofd:CreationDate>` 的原始字符串（如 `"2020-01-25"`），
     /// writer 优先使用此值原样输出，避免强加日期格式（如追加 `T00:00:00`）。
     pub creation_date_raw: Option<String>,
     /// 最后修改日期（ofd:ModDate）。
-    pub mod_date: Option<NaiveDateTime>,
+    pub mod_date: Option<PlainDateTime>,
     /// 最后修改日期原始文本（ofd:ModDate），roundtrip 保真用。
     ///
     /// 保留 OFD 文件中 `<ofd:ModDate>` 的原始字符串，writer 优先使用此值原样输出。

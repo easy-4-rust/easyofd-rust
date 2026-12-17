@@ -150,7 +150,7 @@ OFD（Open Fixed-layout Document）是中国国家标准 GB/T 33190-2016，广�
 |---|---|---|
 | `zip` | ZIP 读写（deflate） | 8.6.0 |
 | `quick-xml` | SAX XML 解析与生成 | 0.41.0 |
-| `chrono` | 文档时间戳 | 0.4.45 |
+| `time` | 文档日期与签章 UTC 时间戳 | 0.3.55 |
 | `thiserror` | 错误派生宏 | 2.0.18 |
 | `syn` / `quote` / `proc-macro2` | 派生宏编译 | 3.x / 1.x |
 

@@ -5,12 +5,12 @@
 //!
 //! These APIs are **not** wired into the signature verification path yet.
 
-use chrono::{DateTime, TimeZone, Utc};
 use der::{Decode, Encode};
 use easyofd_core::{OfdError, OfdResult};
 use std::io::{Read, Write as _};
 use std::net::TcpStream;
 use std::time::Duration;
+use time::UtcDateTime;
 use x509_cert::Certificate;
 use x509_cert::certificate::Rfc5280;
 use x509_cert::crl::CertificateList;
@@ -23,28 +23,9 @@ pub struct CrlInfo {
     /// Serial numbers of revoked certificates (big-endian, leading zeros stripped).
     pub revoked_serials: Vec<Vec<u8>>,
     /// This-update timestamp.
-    pub this_update: DateTime<Utc>,
+    pub this_update: UtcDateTime,
     /// Next-update timestamp.
-    pub next_update: DateTime<Utc>,
-}
-
-/// Convert a `der::DateTime` to `chrono::DateTime<Utc>`.
-fn der_datetime_to_chrono(dt: der::DateTime) -> DateTime<Utc> {
-    Utc.with_ymd_and_hms(
-        i32::from(dt.year()),
-        u32::from(dt.month()),
-        u32::from(dt.day()),
-        u32::from(dt.hour()),
-        u32::from(dt.minutes()),
-        u32::from(dt.seconds()),
-    )
-    .single()
-    .unwrap_or_else(|| Utc.timestamp_opt(0, 0).single().expect("epoch"))
-}
-
-/// Convert an `x509_cert::time::Time` to `chrono::DateTime<Utc>`.
-fn x509_time_to_chrono(t: x509_cert::time::Time) -> DateTime<Utc> {
-    der_datetime_to_chrono(t.to_date_time())
+    pub next_update: UtcDateTime,
 }
 
 /// Parse a CRL from DER-encoded bytes.
@@ -58,10 +39,10 @@ pub fn parse_crl_der(der: &[u8]) -> OfdResult<CrlInfo> {
     let tbs = &crl.tbs_cert_list;
     let issuer = tbs.issuer.to_string();
 
-    let this_update = x509_time_to_chrono(tbs.this_update);
-    let next_update = tbs
-        .next_update
-        .map_or(DateTime::<Utc>::MAX_UTC, x509_time_to_chrono);
+    let this_update = UtcDateTime::UNIX_EPOCH + tbs.this_update.to_unix_duration();
+    let next_update = tbs.next_update.map_or(UtcDateTime::MAX, |next| {
+        UtcDateTime::UNIX_EPOCH + next.to_unix_duration()
+    });
 
     let revoked_serials: Vec<Vec<u8>> = tbs
         .revoked_certificates
@@ -550,15 +531,14 @@ pub fn ocsp_check_full(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::Datelike;
 
     #[test]
     fn check_revoked_finds_serial() {
         let crl = CrlInfo {
             issuer: "CN=TestCA".into(),
             revoked_serials: vec![vec![0x01, 0x02], vec![0x03, 0x04]],
-            this_update: Utc::now(),
-            next_update: Utc::now(),
+            this_update: UtcDateTime::now(),
+            next_update: UtcDateTime::now(),
         };
         assert!(check_revoked(&crl, &[0x01, 0x02]));
         assert!(check_revoked(&crl, &[0x03, 0x04]));
@@ -570,8 +550,8 @@ mod tests {
         let crl = CrlInfo {
             issuer: "CN=TestCA".into(),
             revoked_serials: vec![],
-            this_update: Utc::now(),
-            next_update: Utc::now(),
+            this_update: UtcDateTime::now(),
+            next_update: UtcDateTime::now(),
         };
         assert!(!check_revoked(&crl, &[0x01]));
     }
@@ -700,8 +680,8 @@ mod tests {
         let crl = CrlInfo {
             issuer: "CN=CA".into(),
             revoked_serials: vec![vec![0x0A, 0x0B]],
-            this_update: Utc::now(),
-            next_update: Utc::now(),
+            this_update: UtcDateTime::now(),
+            next_update: UtcDateTime::now(),
         };
         // Prefix match must not count as revoked.
         assert!(!check_revoked(&crl, &[0x0A]));

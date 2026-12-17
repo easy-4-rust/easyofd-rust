@@ -6,9 +6,9 @@
 //! These APIs are **not** wired into `sign()` / `read_signature()` / `verify_signature()`
 //! yet — they exist as an API surface for future multi-signer and KeyInfo integration.
 
-use chrono::{DateTime, TimeZone, Utc};
 use der::{Decode, Encode};
 use easyofd_core::{OfdError, OfdResult};
+use time::UtcDateTime;
 use x509_cert::Certificate;
 
 use crate::crl::ocsp_check;
@@ -23,25 +23,11 @@ pub struct CertificateInfo {
     /// Serial number bytes (big-endian, leading zeros stripped).
     pub serial: Vec<u8>,
     /// Not-before validity bound.
-    pub not_before: DateTime<Utc>,
+    pub not_before: UtcDateTime,
     /// Not-after validity bound.
-    pub not_after: DateTime<Utc>,
+    pub not_after: UtcDateTime,
     /// Original DER encoding of the certificate.
     pub raw_der: Vec<u8>,
-}
-
-/// Convert a `der::DateTime` (year/month/day/hour/min/sec fields) to `chrono::DateTime<Utc>`.
-fn der_datetime_to_chrono(dt: der::DateTime) -> DateTime<Utc> {
-    Utc.with_ymd_and_hms(
-        i32::from(dt.year()),
-        u32::from(dt.month()),
-        u32::from(dt.day()),
-        u32::from(dt.hour()),
-        u32::from(dt.minutes()),
-        u32::from(dt.seconds()),
-    )
-    .single()
-    .unwrap_or_else(|| Utc.timestamp_opt(0, 0).single().expect("epoch"))
 }
 
 /// Parse an X.509 certificate from DER-encoded bytes.
@@ -70,8 +56,8 @@ fn extract_info(cert: &Certificate, raw_der: Vec<u8>) -> CertificateInfo {
     let serial = tbs.serial_number().as_bytes().to_vec();
 
     let validity = tbs.validity();
-    let not_before = der_datetime_to_chrono(validity.not_before.to_date_time());
-    let not_after = der_datetime_to_chrono(validity.not_after.to_date_time());
+    let not_before = UtcDateTime::UNIX_EPOCH + validity.not_before.to_unix_duration();
+    let not_after = UtcDateTime::UNIX_EPOCH + validity.not_after.to_unix_duration();
 
     CertificateInfo {
         subject,
@@ -232,7 +218,6 @@ fn verify_sm2_cert_signature(child: &Certificate, parent: &Certificate) -> OfdRe
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::Datelike;
 
     /// Valid self-signed RSA 2048 X.509 certificate (CN=TestCert, O=TestOrg).
     /// Generated with: openssl req -x509 -newkey rsa:2048 -nodes -days 3650
@@ -330,16 +315,16 @@ mod tests {
             subject: "CN=leaf".into(),
             issuer: "CN=wrong".into(),
             serial: vec![1],
-            not_before: Utc::now(),
-            not_after: Utc::now(),
+            not_before: UtcDateTime::now(),
+            not_after: UtcDateTime::now(),
             raw_der: vec![],
         };
         let root = CertificateInfo {
             subject: "CN=root".into(),
             issuer: "CN=root".into(),
             serial: vec![2],
-            not_before: Utc::now(),
-            not_after: Utc::now(),
+            not_before: UtcDateTime::now(),
+            not_after: UtcDateTime::now(),
             raw_der: vec![],
         };
         assert!(!verify_chain(&leaf, &[], &root, None).unwrap());
@@ -351,16 +336,16 @@ mod tests {
             subject: "CN=leaf".into(),
             issuer: "CN=root".into(),
             serial: vec![1],
-            not_before: Utc::now(),
-            not_after: Utc::now(),
+            not_before: UtcDateTime::now(),
+            not_after: UtcDateTime::now(),
             raw_der: vec![],
         };
         let root = CertificateInfo {
             subject: "CN=root".into(),
             issuer: "CN=root".into(),
             serial: vec![1], // same serial as leaf
-            not_before: Utc::now(),
-            not_after: Utc::now(),
+            not_before: UtcDateTime::now(),
+            not_after: UtcDateTime::now(),
             raw_der: vec![],
         };
         assert!(!verify_chain(&leaf, &[], &root, None).unwrap());
@@ -372,24 +357,24 @@ mod tests {
             subject: "CN=leaf".into(),
             issuer: "CN=inter".into(),
             serial: vec![1],
-            not_before: Utc::now(),
-            not_after: Utc::now(),
+            not_before: UtcDateTime::now(),
+            not_after: UtcDateTime::now(),
             raw_der: vec![],
         };
         let inter = CertificateInfo {
             subject: "CN=inter".into(),
             issuer: "CN=root".into(),
             serial: vec![2],
-            not_before: Utc::now(),
-            not_after: Utc::now(),
+            not_before: UtcDateTime::now(),
+            not_after: UtcDateTime::now(),
             raw_der: vec![],
         };
         let root = CertificateInfo {
             subject: "CN=root".into(),
             issuer: "CN=root".into(),
             serial: vec![3],
-            not_before: Utc::now(),
-            not_after: Utc::now(),
+            not_before: UtcDateTime::now(),
+            not_after: UtcDateTime::now(),
             raw_der: vec![],
         };
         assert!(verify_chain(&leaf, &[inter], &root, None).unwrap());
@@ -401,24 +386,24 @@ mod tests {
             subject: "CN=leaf".into(),
             issuer: "CN=inter1".into(),
             serial: vec![1],
-            not_before: Utc::now(),
-            not_after: Utc::now(),
+            not_before: UtcDateTime::now(),
+            not_after: UtcDateTime::now(),
             raw_der: vec![],
         };
         let inter = CertificateInfo {
             subject: "CN=inter2".into(), // mismatch: leaf.issuer != inter.subject
             issuer: "CN=root".into(),
             serial: vec![2],
-            not_before: Utc::now(),
-            not_after: Utc::now(),
+            not_before: UtcDateTime::now(),
+            not_after: UtcDateTime::now(),
             raw_der: vec![],
         };
         let root = CertificateInfo {
             subject: "CN=root".into(),
             issuer: "CN=root".into(),
             serial: vec![3],
-            not_before: Utc::now(),
-            not_after: Utc::now(),
+            not_before: UtcDateTime::now(),
+            not_after: UtcDateTime::now(),
             raw_der: vec![],
         };
         assert!(!verify_chain(&leaf, &[inter], &root, None).unwrap());
@@ -430,24 +415,24 @@ mod tests {
             subject: "CN=leaf".into(),
             issuer: "CN=inter".into(),
             serial: vec![1],
-            not_before: Utc::now(),
-            not_after: Utc::now(),
+            not_before: UtcDateTime::now(),
+            not_after: UtcDateTime::now(),
             raw_der: vec![],
         };
         let inter = CertificateInfo {
             subject: "CN=inter".into(),
             issuer: "CN=root".into(),
             serial: vec![3], // same as root
-            not_before: Utc::now(),
-            not_after: Utc::now(),
+            not_before: UtcDateTime::now(),
+            not_after: UtcDateTime::now(),
             raw_der: vec![],
         };
         let root = CertificateInfo {
             subject: "CN=root".into(),
             issuer: "CN=root".into(),
             serial: vec![3],
-            not_before: Utc::now(),
-            not_after: Utc::now(),
+            not_before: UtcDateTime::now(),
+            not_after: UtcDateTime::now(),
             raw_der: vec![],
         };
         assert!(!verify_chain(&leaf, &[inter], &root, None).unwrap());
@@ -536,16 +521,16 @@ mod tests {
             subject: "CN=leaf".into(),
             issuer: "CN=root".into(),
             serial: vec![1],
-            not_before: Utc::now(),
-            not_after: Utc::now(),
+            not_before: UtcDateTime::now(),
+            not_after: UtcDateTime::now(),
             raw_der: vec![],
         };
         let root = CertificateInfo {
             subject: "CN=root".into(),
             issuer: "CN=root".into(),
             serial: vec![2],
-            not_before: Utc::now(),
-            not_after: Utc::now(),
+            not_before: UtcDateTime::now(),
+            not_after: UtcDateTime::now(),
             raw_der: vec![],
         };
         // OCSP placeholder always returns not-revoked.

@@ -1,3 +1,5 @@
+use time::{SignedDuration, UtcDateTime};
+
 use crate::seal::SealInfo;
 
 /// OFD 电子签章。
@@ -20,8 +22,8 @@ impl From<ElectronicSeal> for SealInfo {
     fn from(e: ElectronicSeal) -> Self {
         SealInfo {
             name: e.name,
-            created_at: chrono::Utc::now(),
-            valid_until: chrono::Utc::now() + chrono::Duration::days(365),
+            created_at: UtcDateTime::now(),
+            valid_until: UtcDateTime::now() + SignedDuration::days(365),
             cert_der: Vec::new(),
             image: e.image_data,
             version: 1,

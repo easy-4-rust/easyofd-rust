@@ -18,6 +18,7 @@ use std::path::{Path, PathBuf};
 use easyofd_core::OfdMetadata;
 use easyofd_reader::OfdReader;
 use easyofd_writer::OfdWriter;
+use time::macros::date;
 
 /// 测试用例所在 crate 的 manifest 目录。
 fn fixture_dir() -> PathBuf {
@@ -93,14 +94,14 @@ fn metadata_roundtrip_ofdrw_n_all_fields() {
         Some("iOFD\u{00ae} 2.1.1 \u{00a9}2019-2020 dms360.cn"),
         "Author 应被保留"
     );
-    // 对应 ofdrw CT_DocInfo 字段：ModDate（原始为 "2020-01-25"，解析为 NaiveDateTime）
+    // 对应 ofdrw CT_DocInfo 字段：ModDate（原始为 "2020-01-25"，解析为无时区日期时间）
     assert!(rt.mod_date.is_some(), "ModDate 应被保留");
     let mod_date = rt.mod_date.unwrap();
-    assert_eq!(mod_date.format("%Y-%m-%d").to_string(), "2020-01-25");
+    assert_eq!(mod_date.date(), date!(2020 - 01 - 25));
     // 对应 ofdrw CT_DocInfo 字段：CreationDate
     assert!(rt.creation_date.is_some(), "CreationDate 应被保留");
     let creation_date = rt.creation_date.unwrap();
-    assert_eq!(creation_date.format("%Y-%m-%d").to_string(), "2020-01-25");
+    assert_eq!(creation_date.date(), date!(2020 - 01 - 25));
     // 对应 ofdrw CT_DocInfo 字段：DocUsage
     assert_eq!(rt.doc_usage.as_deref(), Some("Normal"), "DocUsage 应被保留");
     // 对应 ofdrw CT_DocInfo 字段：Keywords（原始为空标签 <Keywords/>，
@@ -143,16 +144,10 @@ fn metadata_roundtrip_ofdrw_z_with_title() {
     );
     // 对应 ofdrw CT_DocInfo 字段：ModDate
     assert!(rt.mod_date.is_some(), "ModDate 应被保留");
-    assert_eq!(
-        rt.mod_date.unwrap().format("%Y-%m-%d").to_string(),
-        "2012-06-05"
-    );
+    assert_eq!(rt.mod_date.unwrap().date(), date!(2012 - 06 - 05));
     // 对应 ofdrw CT_DocInfo 字段：CreationDate
     assert!(rt.creation_date.is_some(), "CreationDate 应被保留");
-    assert_eq!(
-        rt.creation_date.unwrap().format("%Y-%m-%d").to_string(),
-        "2012-06-05"
-    );
+    assert_eq!(rt.creation_date.unwrap().date(), date!(2012 - 06 - 05));
 }
 
 // ─── 测试 3: 中文标题 + 中文 Author（ofdrw_发票监制章-数科.ofd） ───
@@ -185,10 +180,7 @@ fn metadata_roundtrip_chinese_title_and_author() {
         "CreatorVersion 应被保留"
     );
     assert!(rt.mod_date.is_some(), "ModDate 应被保留");
-    assert_eq!(
-        rt.mod_date.unwrap().format("%Y-%m-%d").to_string(),
-        "2020-10-29"
-    );
+    assert_eq!(rt.mod_date.unwrap().date(), date!(2020 - 10 - 29));
 }
 
 // ─── 测试 4: 缺字段不被填充为空值（ofdrw_keyword.ofd：无 Creator/ModDate/Title） ───

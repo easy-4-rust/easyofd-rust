@@ -12,7 +12,7 @@ easyofd-core = { workspace = true }
 easyofd-reader = { workspace = true }
 easyofd-package = { workspace = true }
 thiserror = { workspace = true }
-chrono = { workspace = true }
+time = { workspace = true, features = ["wasm-bindgen"] }
 zip = { workspace = true }
 
 [lints]

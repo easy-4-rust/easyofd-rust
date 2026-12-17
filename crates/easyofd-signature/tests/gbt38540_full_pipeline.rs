@@ -11,6 +11,7 @@ use easyofd_signature::{
 use easyofd_writer::OfdWriter;
 use std::io::{Cursor, Read as _};
 use std::path::PathBuf;
+use time::{SignedDuration, UtcDateTime};
 
 /// Helper: create a minimal OFD file at `path`.
 fn make_ofd(path: &std::path::Path) {
@@ -227,8 +228,8 @@ fn conformance_multi_signature() {
 fn conformance_seal_esl() {
     let info = SealInfo {
         name: "ConformanceSeal".into(),
-        created_at: chrono::Utc::now(),
-        valid_until: chrono::Utc::now() + chrono::Duration::days(365),
+        created_at: UtcDateTime::now(),
+        valid_until: UtcDateTime::now() + SignedDuration::days(365),
         cert_der: vec![0x30, 0x82, 0x01, 0x22, 0x30, 0x0D], // dummy cert DER
         image: vec![0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A], // PNG header
         version: 2,
@@ -273,8 +274,8 @@ fn conformance_seal_esl_large_cert() {
     // Exercise 2-byte DER length encoding (cert > 127 bytes).
     let info = SealInfo {
         name: "LargeCertSeal".into(),
-        created_at: chrono::Utc::now(),
-        valid_until: chrono::Utc::now() + chrono::Duration::days(365),
+        created_at: UtcDateTime::now(),
+        valid_until: UtcDateTime::now() + SignedDuration::days(365),
         cert_der: vec![0xAB; 256],
         image: Vec::new(),
         version: 1,
@@ -293,8 +294,8 @@ fn conformance_seal_esl_high_version() {
     // Exercise DER INTEGER encoding with high bit set (needs 0x00 prefix).
     let info = SealInfo {
         name: "HighVersionSeal".into(),
-        created_at: chrono::Utc::now(),
-        valid_until: chrono::Utc::now() + chrono::Duration::days(365),
+        created_at: UtcDateTime::now(),
+        valid_until: UtcDateTime::now() + SignedDuration::days(365),
         cert_der: vec![0x01, 0x02],
         image: Vec::new(),
         version: 0x8000_0001,

@@ -1,5 +1,6 @@
 use easyofd_core::OfdResult;
 use std::io::{Cursor, Read, Write};
+use time::{UtcDateTime, macros::format_description};
 use zip::ZipWriter;
 use zip::write::SimpleFileOptions;
 
@@ -290,7 +291,11 @@ impl OfdSignatureBuilder {
             SignatureAlgorithm::Sm2WithSm3 => "SM2WithSM3",
             SignatureAlgorithm::Sha256WithRsa => "SHA256WithRSA",
         };
-        let now = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%S").to_string();
+        let now = UtcDateTime::now()
+            .format(format_description!(
+                "[year]-[month]-[day]T[hour]:[minute]:[second]"
+            ))
+            .expect("UTC 时间可用秒级 ISO 格式表示");
         let mut file_refs = String::new();
         for (name, data) in &protected_entries {
             use std::fmt::Write as _;

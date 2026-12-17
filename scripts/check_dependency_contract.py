@@ -12,7 +12,7 @@ for relative in (sys.argv[1:] or ["Cargo.lock", "fuzz/Cargo.lock"]):
         if name is None or version is None:
             continue
         package, release = name[1], version[1]
-        if package in {"ttf-parser", "fontdue", "proc-macro-error", "proc-macro-error2"}:
+        if package in {"chrono", "ttf-parser", "fontdue", "proc-macro-error", "proc-macro-error2"}:
             problems.append(f"{relative}: forbidden {package}@{release}")
         if package == "lopdf" and tuple(map(int, release.split(".")[:2])) < (0, 42):
             problems.append(f"{relative}: vulnerable {package}@{release}")

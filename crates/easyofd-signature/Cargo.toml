@@ -12,7 +12,7 @@ easyofd-core = { workspace = true }
 easyofd-gm = { workspace = true }
 easyofd-package = { workspace = true }
 thiserror = { workspace = true }
-chrono = { workspace = true }
+time = { workspace = true, features = ["local-offset"] }
 zip = { workspace = true }
 sm2 = { workspace = true }
 sm3 = { workspace = true }

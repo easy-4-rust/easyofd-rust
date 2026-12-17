@@ -14,7 +14,6 @@ x509-cert = { workspace = true }
 pem = { workspace = true }
 sm2 = { workspace = true }
 sm3 = { workspace = true }
-chrono = { workspace = true }
 # ── PKCS#5 PBES2/PBKDF2 解密 ──
 aes = { workspace = true }
 cbc = { workspace = true }

@@ -17,6 +17,7 @@ use std::path::{Path, PathBuf};
 
 use easyofd_core::ContentObject;
 use easyofd_reader::OfdReader;
+use time::{PlainDateTime, UtcDateTime};
 
 // ─── Path helpers ──────────────────────────────────────────────────────────────
 
@@ -209,7 +210,8 @@ fn roundtrip(bytes: &[u8]) -> Vec<u8> {
     opts.metadata = meta.clone();
     // ofdrw always writes ModDate; use current time if not present in original
     if opts.metadata.mod_date.is_none() {
-        opts.metadata.mod_date = Some(chrono::Utc::now().naive_utc());
+        let now = UtcDateTime::now();
+        opts.metadata.mod_date = Some(PlainDateTime::new(now.date(), now.time()));
     }
     let mut writer = easyofd_writer::OfdWriter::with_options(opts);
     // Carry over entries the writer does not regenerate (template pages,

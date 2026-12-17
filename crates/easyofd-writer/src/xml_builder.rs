@@ -3,6 +3,7 @@
 //! 包含 OfdWriter 的 XML 构建方法，用于生成 GB/T 33190-2016 标准的 XML 文件。
 
 use crate::OfdWriter;
+use easyofd_core::model::creation_date::CreationDate;
 use easyofd_core::xml_element::XmlNode;
 use easyofd_core::{ContentObject, ImageFormat, OfdPage};
 
@@ -77,7 +78,7 @@ impl OfdWriter {
             doc_info.push_child(ofd_text("CreatorVersion", creator_version));
         }
         // CT_DocInfo 日期字段：优先使用原始文本原样输出（roundtrip 保真），
-        // 无 raw 时格式化 NaiveDateTime（新建文档场景）。
+        // 无原始文本时将日期时间格式化为秒级 ISO 文本。
         if self.options.metadata.creation_date_raw.is_some()
             || self.options.metadata.creation_date.is_some()
         {
@@ -92,7 +93,7 @@ impl OfdWriter {
                     self.options
                         .metadata
                         .creation_date
-                        .map(|dt| dt.format("%Y-%m-%dT%H:%M:%S").to_string())
+                        .map(|date| CreationDate::new(date).to_iso())
                 });
             if let Some(text) = date_text {
                 node.push_child(XmlNode::text_node(text));
@@ -112,7 +113,7 @@ impl OfdWriter {
                     self.options
                         .metadata
                         .mod_date
-                        .map(|dt| dt.format("%Y-%m-%dT%H:%M:%S").to_string())
+                        .map(|date| CreationDate::new(date).to_iso())
                 });
             if let Some(text) = date_text {
                 node.push_child(XmlNode::text_node(text));

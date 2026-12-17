@@ -152,7 +152,7 @@ OFD File (GB/T 33190-2016 ZIP) / Markdown Text
 |---|---|---|
 | `zip` | ZIP read/write (deflate) | 8.6.0 |
 | `quick-xml` | SAX XML parsing and generation | 0.41.0 |
-| `chrono` | Document timestamps | 0.4.45 |
+| `time` | Document dates and UTC signature timestamps | 0.3.55 |
 | `thiserror` | Error derive macro | 2.0.18 |
 | `syn` / `quote` / `proc-macro2` | Derive macro compilation | 3.x / 1.x |
 
