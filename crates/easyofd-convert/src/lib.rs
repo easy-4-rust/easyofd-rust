@@ -996,6 +996,8 @@ pub type TextConverter = TextExporter;
 #[cfg(test)]
 #[allow(clippy::items_after_statements)]
 mod tests {
+    use lopdf::content::{Content, Operation};
+
     use super::*;
 
     #[test]
@@ -1452,59 +1454,63 @@ mod tests {
 
     // ─── 接受测试：坐标/字体/颜色/图片保真 ─────────────────────────────────
 
-    /// 辅助函数：从 PDF 中读取页面内容流。
-    fn read_pdf_page_content(pdf_path: &str) -> Vec<u8> {
+    /// 解析首个 PDF 页面的操作符及其操作数。
+    fn read_pdf_page_operations(pdf_path: &str) -> Vec<Operation> {
         let doc = Document::load(pdf_path).expect("读取 PDF 文件");
         let page_id = doc.get_pages().into_values().next().expect("PDF 应有页面");
-        doc.get_page_content(page_id)
+        Content::decode(&doc.get_page_content(page_id))
+            .expect("解析 PDF 页面内容流")
+            .operations
     }
 
-    /// 辅助函数：从 PDF 内容流中提取所有 BT...ET 文本块。
-    fn extract_text_blocks(content: &[u8]) -> Vec<String> {
-        let s = String::from_utf8_lossy(content);
-        let mut blocks = Vec::new();
-        let mut in_block = false;
-        let mut current = String::new();
-        for line in s.lines() {
-            let trimmed = line.trim();
-            if trimmed == "BT" {
-                in_block = true;
-                current.clear();
-            } else if trimmed == "ET" {
-                in_block = false;
-                blocks.push(current.clone());
-            } else if in_block {
-                if !current.is_empty() {
-                    current.push('\n');
-                }
-                current.push_str(trimmed);
-            }
+    /// 校验文本块的起止操作符数量。
+    fn assert_pdf_text_block_count(operations: &[Operation], expected: usize) {
+        for operator in ["BT", "ET"] {
+            let count = operations
+                .iter()
+                .filter(|op| op.operator == operator)
+                .count();
+            assert_eq!(count, expected, "PDF 中 {operator} 操作符的数量");
         }
-        blocks
     }
 
-    /// 辅助函数：解析 Td 操作符的坐标 (x_pt, y_pt)。
-    fn parse_td(block: &str) -> Option<(f32, f32)> {
-        for line in block.lines() {
-            let trimmed = line.trim();
-            if trimmed.ends_with(" Td") {
-                let parts: Vec<&str> = trimmed.split_whitespace().collect();
-                if parts.len() >= 3 && parts[2] == "Td" {
-                    let x: f32 = parts[0].parse().ok()?;
-                    let y: f32 = parts[1].parse().ok()?;
-                    return Some((x, y));
-                }
-            }
-        }
-        None
+    /// 校验 Tf 操作符中的实际字号（pt）。
+    fn assert_pdf_text_size(operations: &[Operation], expected: f32) {
+        let font = operations
+            .iter()
+            .find(|op| op.operator == "Tf")
+            .expect("应找到 Tf 操作符");
+        let [_, size] = font.operands.as_slice() else {
+            panic!("Tf 应包含字体及字号，实际为 {:?}", font.operands);
+        };
+        let actual = size.as_float().expect("字号应为数字");
+        assert!(
+            (actual - expected).abs() < f32::EPSILON,
+            "字号应为 {expected} pt，实际为 {actual} pt"
+        );
     }
 
-    /// 辅助函数：计算 BT 块数量。
-    fn count_bt_blocks(content: &[u8]) -> usize {
-        String::from_utf8_lossy(content)
-            .lines()
-            .filter(|l| l.trim() == "BT")
-            .count()
+    /// 校验单段文本绘制前生效的 RGB 填充色。
+    fn assert_pdf_text_rgb(pdf_path: &str, expected: [f32; 3]) {
+        let operations = read_pdf_page_operations(pdf_path);
+        let text = operations
+            .iter()
+            .position(|op| matches!(op.operator.as_str(), "Tj" | "TJ"))
+            .expect("应找到文本绘制操作符");
+        let fill = operations[..text]
+            .iter()
+            .rfind(|op| op.operator == "rg")
+            .expect("文本绘制前应设置 RGB 填充色");
+        let [red, green, blue] = fill.operands.as_slice() else {
+            panic!("rg 应包含三个分量，实际为 {:?}", fill.operands);
+        };
+        let rgb = [red, green, blue].map(|value| value.as_float().expect("RGB 分量应为数字"));
+        assert!(
+            rgb.into_iter()
+                .zip(expected)
+                .all(|(actual, expected)| (actual - expected).abs() < f32::EPSILON),
+            "RGB 填充色应为 {expected:?}，实际为 {rgb:?}"
+        );
     }
 
     // ── 坐标保真测试 ──────────────────────────────────────────────────────
@@ -1530,14 +1536,19 @@ mod tests {
         let result = ofd_to_pdf(ofd_path, pdf_path, &ConvertOptions::default());
         assert!(result.is_ok(), "OFD → PDF 转换应成功: {:?}", result.err());
 
-        let content = read_pdf_page_content(pdf_path);
-        assert!(content.len() > 10, "内容流不应为空");
-
-        let blocks = extract_text_blocks(&content);
-        assert_eq!(blocks.len(), 1, "应有 1 个 BT...ET 文本块");
+        let operations = read_pdf_page_operations(pdf_path);
+        assert_pdf_text_block_count(&operations, 1);
 
         // 验证 Td 坐标（printpdf 将 Mm 转为 Pt 输出）
-        let (x_pt, y_pt) = parse_td(&blocks[0]).expect("应找到 Td 操作符");
+        let position = operations
+            .iter()
+            .find(|op| op.operator == "Td")
+            .expect("应找到 Td 操作符");
+        let [x, y] = position.operands.as_slice() else {
+            panic!("Td 应包含两个坐标，实际为 {:?}", position.operands);
+        };
+        let x_pt = x.as_float().expect("X 坐标应为数字");
+        let y_pt = y.as_float().expect("Y 坐标应为数字");
         let expected_x_pt = (50.0f64) * 72.0 / 25.4; // ≈ 141.73
         let size_mm = 12.0f64 * 25.4 / 72.0; // ≈ 4.23
         let expected_y_pt = (297.0 - 100.0 - size_mm) * 72.0 / 25.4; // ≈ 547.56
@@ -1555,13 +1566,7 @@ mod tests {
             expected_y_pt
         );
 
-        // 验证字号（Tf 操作符中的 font_size 值，单位 pt）
-        let content_str = String::from_utf8_lossy(&content);
-        assert!(
-            content_str.contains("12 Tf"),
-            "字号应为 12pt，内容流: {}",
-            &content_str[..content_str.len().min(500)]
-        );
+        assert_pdf_text_size(&operations, 12.0);
 
         let _ = std::fs::remove_file(ofd_path);
         let _ = std::fs::remove_file(pdf_path);
@@ -1602,21 +1607,14 @@ mod tests {
         ))
         .unwrap();
 
-        let content = read_pdf_page_content(pdf_path);
-        let content_str = String::from_utf8_lossy(&content);
-        // 红色 0xFF0000 → rgb(1.0, 0.0, 0.0) → PDF 操作符 "1 0 0 rg"
-        assert!(
-            content_str.contains("1 0 0 rg"),
-            "红色文本应生成 '1 0 0 rg'，实际内容流:\n{}",
-            content_str
-        );
+        assert_pdf_text_rgb(pdf_path, [1.0, 0.0, 0.0]);
 
         let _ = std::fs::remove_file(pdf_path);
     }
 
     #[test]
     fn test_render_text_default_color_is_black() {
-        // 默认颜色 0x000000（黑色）应生成 "0 0 0 rg"
+        // 默认颜色 0x000000（黑色）的三个 RGB 分量均为零。
         let (doc, page_id, layer_id) = printpdf::PdfDocument::create(
             "Black Test",
             printpdf::Mm(210.0),
@@ -1642,13 +1640,7 @@ mod tests {
         ))
         .unwrap();
 
-        let content = read_pdf_page_content(pdf_path);
-        let content_str = String::from_utf8_lossy(&content);
-        assert!(
-            content_str.contains("0 0 0 rg"),
-            "黑色文本应生成 '0 0 0 rg'，实际内容流:\n{}",
-            content_str
-        );
+        assert_pdf_text_rgb(pdf_path, [0.0, 0.0, 0.0]);
 
         let _ = std::fs::remove_file(pdf_path);
     }
@@ -1698,9 +1690,8 @@ mod tests {
         let pdf_doc = Document::load(pdf_path).expect("PDF 应可读取");
         assert_eq!(pdf_doc.get_pages().len(), 1, "PDF 应有 1 页");
 
-        let content = read_pdf_page_content(pdf_path);
-        let bt_count = count_bt_blocks(&content);
-        assert_eq!(bt_count, 2, "应有 2 个 BT...ET 文本块，实际 {}", bt_count);
+        let operations = read_pdf_page_operations(pdf_path);
+        assert_pdf_text_block_count(&operations, 2);
 
         // 验证图片 XObject 存在（Resources 可能是间接引用，需解引用）
         let page_id = pdf_doc
@@ -1761,7 +1752,6 @@ mod tests {
 
         // 验证 PDF 中嵌入了外部字体（非 Helvetica 内置字体）
         let pdf_data = std::fs::read(pdf_path).unwrap();
-        let pdf_str = String::from_utf8_lossy(&pdf_data);
         // CJK 字体作为外部字体嵌入，PDF 中应包含 /Type /Font 字典
         // 且文件大小应明显大于纯 Helvetica 的 PDF（字体子集嵌入）
         assert!(
@@ -1770,15 +1760,9 @@ mod tests {
             pdf_data.len()
         );
 
-        let content = read_pdf_page_content(pdf_path);
-        let blocks = extract_text_blocks(&content);
-        assert_eq!(blocks.len(), 1, "应有 1 个文本块");
-
-        // 验证字号 12pt（TextObject::new 默认 size=12）
-        assert!(
-            pdf_str.contains("12 Tf") || content.windows(4).any(|w| w == b"12 Tf"),
-            "字号应为 12pt"
-        );
+        let operations = read_pdf_page_operations(pdf_path);
+        assert_pdf_text_block_count(&operations, 1);
+        assert_pdf_text_size(&operations, 12.0);
 
         eprintln!(
             "[test] CJK 字体渲染成功: 使用 {} ({}), PDF {} bytes",
