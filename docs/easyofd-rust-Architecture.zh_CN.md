@@ -36,7 +36,7 @@
 |---|---|
 | 系统/项目 | easyofd-rust |
 | 架构版本 | 0.1.1 |
-| 适用代码版本 | workspace edition 2024, resolver 3, rust-version 1.88 |
+| 当前工作区工具链 | Edition 2024、Resolver 3、Rust 1.90 或更高版本 |
 | 适用形态 | Rust library / Cargo workspace |
 | 许可证 | Apache-2.0 |
 
@@ -124,7 +124,7 @@ OFD（Open Fixed-layout Document）是中国国家标准 GB/T 33190-2016，广�
 | ID | 约束 | 验证 |
 |---|---|---|
 | C-001 | 禁止 `unsafe` | `#![forbid(unsafe_code)]` 编译期 |
-| C-002 | MSRV ≥ Rust 1.88, Edition 2024 | CI MSRV job |
+| C-002 | 最低 Rust 版本 1.90，Edition 2024 | Linux、macOS、Windows CI 最低版本矩阵 |
 | C-003 | 无 C/C++ FFI 依赖 | 依赖审计 |
 | C-004 | ZIP 条目 ≤ 20,000, 解压总量 ≤ 1 GB | `PackageLimits` 校验 |
 

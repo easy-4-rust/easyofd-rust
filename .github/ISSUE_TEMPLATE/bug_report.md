@@ -9,7 +9,7 @@ assignees: ""
 ## Environment
 
 - **easyofd version**: [e.g. 0.1.0]
-- **Rust version**: [e.g. 1.88.0]
+- **Rust version**: [e.g. 1.90.0]
 - **OS**: [e.g. Ubuntu 24.04, macOS 15, Windows 11]
 
 ## Description

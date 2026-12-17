@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### 最低 Rust 版本
+
+- 工作区最低支持 Rust 1.90，以满足 `printpdf` 的字体布局依赖 `azul-layout` 的编译要求。
+
 ## [0.1.4] - 2026-09-21
 
 ### CI / Actions 升级

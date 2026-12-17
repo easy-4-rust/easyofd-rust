@@ -1,7 +1,7 @@
 # easyofd-rust 技术选型文档
 
 > **参考来源**：[ddd4j-ddd4r 依赖映射对照表](../../workspace-ddd4r/ddd4r/docs/ddd4j-ddd4r-依赖映射对照表.md)
-> **项目基线**：easyofd-rust v0.1.2，Rust 1.88+，Edition 2024，Resolver 3
+> **历史基线**为 easyofd-rust v0.1.2、Rust 1.88、Edition 2024 和 Resolver 3。
 > **版本**：V1.2.0
 > **最后更新**：2026-09-10
 
@@ -115,7 +115,7 @@
 | Workspace 统一版本 | 所有 crate 通过 `[workspace.dependencies]` 统一版本 |
 | 最小 features | `zip` 只启用 `deflate`，`chrono` 只启用 `clock` + `std` |
 | 无默认 feature 滥用 | 每个 crate 明确声明所需 feature |
-| MSRV 锁定 | `rust-version = "1.88"`，CI 验证 |
+| MSRV 锁定 | 当前工作区设置 `rust-version = "1.90"`，由三平台 CI 验证 |
 
 ---
 
