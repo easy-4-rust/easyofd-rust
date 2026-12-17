@@ -6,6 +6,8 @@
 //!
 //! 对应 Java: ofdrw 中各 OFDElement 子类的 toXML /代理解析。
 
+use time::PlainDateTime;
+
 use crate::OfdMetadata;
 use crate::action::{CTDest, DestType, Goto};
 use crate::annotation::{Annot, AnnotType, Appearance};
@@ -18,6 +20,7 @@ use crate::doc::outlines::{CT_OutlineElem, Outlines};
 use crate::doc::pages::{PageEntry, Pages};
 use crate::doc::res::Res;
 use crate::image::CT_Image;
+use crate::model::creation_date::{CreationDate, OFD_DATETIME_INPUT};
 use crate::page_obj::{
     CT_CommonData, CT_Layer, CT_PageArea, CT_TemplatePage, LayerType, TemplateZOrder,
 };
@@ -1248,17 +1251,18 @@ impl XmlElement for OfdMetadata {
                 .map(String::from)
                 .or_else(|| {
                     self.creation_date
-                        .map(|dt| dt.format("%Y-%m-%dT%H:%M:%S").to_string())
+                        .map(|date| CreationDate::new(date).to_iso())
                 });
             if let Some(text) = date_text {
                 nodes.push(text_child("CreationDate", &text));
             }
         }
         if self.mod_date_raw.is_some() || self.mod_date.is_some() {
-            let date_text = self.mod_date_raw.as_deref().map(String::from).or_else(|| {
-                self.mod_date
-                    .map(|dt| dt.format("%Y-%m-%dT%H:%M:%S").to_string())
-            });
+            let date_text = self
+                .mod_date_raw
+                .as_deref()
+                .map(String::from)
+                .or_else(|| self.mod_date.map(|date| CreationDate::new(date).to_iso()));
             if let Some(text) = date_text {
                 nodes.push(text_child("ModDate", &text));
             }
@@ -1290,11 +1294,11 @@ impl XmlElement for OfdMetadata {
             creator_version: child_text(node, "CreatorVersion"),
             creation_date: creation_date_raw
                 .as_deref()
-                .and_then(|s| chrono::NaiveDateTime::parse_from_str(s, "%Y-%m-%dT%H:%M:%S").ok()),
+                .and_then(|s| PlainDateTime::parse(s, OFD_DATETIME_INPUT).ok()),
             creation_date_raw,
             mod_date: mod_date_raw
                 .as_deref()
-                .and_then(|s| chrono::NaiveDateTime::parse_from_str(s, "%Y-%m-%dT%H:%M:%S").ok()),
+                .and_then(|s| PlainDateTime::parse(s, OFD_DATETIME_INPUT).ok()),
             mod_date_raw,
             max_unit_id: child_u32(node, "MaxUnitID").unwrap_or(0),
             doc_usage: child_text(node, "DocUsage"),

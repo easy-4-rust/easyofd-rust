@@ -14,8 +14,8 @@
 //! The signature field is a **placeholder** — real SM2 signing over the cert
 //! blob is deferred until `cert.rs` chain verification is wired in.
 
-use chrono::{DateTime, TimeZone, Utc};
 use easyofd_core::{OfdError, OfdResult};
+use time::UtcDateTime;
 
 // ── ASN.1 tag constants ────────────────────────────────────────────────
 const TAG_INTEGER: u8 = 0x02;
@@ -29,9 +29,9 @@ pub struct SealInfo {
     /// Human-readable seal name.
     pub name: String,
     /// Seal creation timestamp.
-    pub created_at: DateTime<Utc>,
+    pub created_at: UtcDateTime,
     /// Seal validity expiration.
-    pub valid_until: DateTime<Utc>,
+    pub valid_until: UtcDateTime,
     /// DER-encoded X.509 certificate of the signer.
     pub cert_der: Vec<u8>,
     /// Seal image data (e.g. PNG).
@@ -212,8 +212,8 @@ pub fn decode_seal_esl(der: &[u8]) -> OfdResult<SealInfo> {
 
     Ok(SealInfo {
         name: String::new(),
-        created_at: Utc.timestamp_opt(0, 0).single().expect("epoch"),
-        valid_until: Utc.timestamp_opt(0, 0).single().expect("epoch"),
+        created_at: UtcDateTime::UNIX_EPOCH,
+        valid_until: UtcDateTime::UNIX_EPOCH,
         cert_der,
         image: Vec::new(),
         version,
@@ -350,8 +350,8 @@ mod tests {
     fn sample_seal_info() -> SealInfo {
         SealInfo {
             name: "TestSeal".into(),
-            created_at: Utc.with_ymd_and_hms(2025, 1, 1, 0, 0, 0).unwrap(),
-            valid_until: Utc.with_ymd_and_hms(2030, 1, 1, 0, 0, 0).unwrap(),
+            created_at: time::macros::datetime!(2025-01-01 00:00:00).as_utc(),
+            valid_until: time::macros::datetime!(2030-01-01 00:00:00).as_utc(),
             cert_der: vec![0x30, 0x03, 0x02, 0x01, 0x01], // minimal dummy cert
             image: vec![0x89, 0x50, 0x4E, 0x47],          // PNG magic
             version: 1,

@@ -29,7 +29,7 @@ members = [
 [workspace.package]
 version = "0.1.4"
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.90"
 license = "Apache-2.0"
 repository = "https://github.com/easy-4-rust/easyofd-rust"
 description = "A Rust library for easy OFD (Open Fixed-layout Document) operations, inspired by EasyExcel"
@@ -58,7 +58,7 @@ easyofd-tool = { path = "crates/easyofd-tool" , version = "0.1.4" }
 
 clap = { version = "4.5", features = ["derive"] }
 thiserror = "2.0.18"
-chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
+time = { version = "0.3.55", features = ["formatting", "large-dates", "macros", "parsing"] }
 zip = { version = "9.0.0", default-features = false, features = ["deflate"] }
 quick-xml = "0.42.0"
 proc-macro2 = "1.0.107"
@@ -73,11 +73,11 @@ sha2 = "0.10.9"
 der = "0.8.1"
 x509-cert = "0.3.0"
 pem = "4.0.0"
-lopdf = "0.45"
-printpdf = { version = "0.12.8", default-features = false, features = ["text_layout"] }
+lopdf = { version = "0.47", default-features = false, features = ["rayon"] }
+printpdf = { version = "0.13.1", default-features = false, features = ["text_layout"] }
 # ═══ 转换渲染（AWTMaker/PDF 替换，纯 Rust）═══
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg"] }
-skrifa = "0.48.0"
+skrifa = "0.50.0"
 tiny-skia = "0.12.0"
 # ═══ PKCS#12 解密（PBES2/PBKDF2，纯 Rust）═══
 # 注意：aes/cbc/cipher/hmac/sha1/pbkdf2 保持 cipher 0.4 / digest 0.10 系列，

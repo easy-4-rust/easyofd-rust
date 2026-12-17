@@ -3,6 +3,7 @@ use crate::internal_helpers::{base64_decode, base64_encode, compute_sm3, hex};
 use easyofd_core::{OfdPage, TextObject};
 use easyofd_writer::OfdWriter;
 use std::io::{Cursor, Read, Write};
+use time::{SignedDuration, UtcDateTime};
 
 fn make_ofd(p: &std::path::Path) {
     let mut pg = OfdPage::new(210.0, 297.0);
@@ -254,8 +255,8 @@ fn seal_info_embeds_esl_and_keyinfo_in_signature_xml() {
     make_ofd(&path);
     let seal = SealInfo {
         name: "TestOrgSeal".into(),
-        created_at: chrono::Utc::now(),
-        valid_until: chrono::Utc::now() + chrono::Duration::days(365),
+        created_at: UtcDateTime::now(),
+        valid_until: UtcDateTime::now() + SignedDuration::days(365),
         cert_der: vec![0x30, 0x82, 0x01, 0x02, 0x03, 0x01, 0x00],
         image: vec![0x89, 0x50, 0x4E, 0x47],
         version: 1,
@@ -288,7 +289,7 @@ fn signature_xml_includes_timestamp_when_configured() {
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("ts.ofd");
     make_ofd(&path);
-    let ts = create_timestamp(chrono::Utc::now(), "EasyOFD-TSA");
+    let ts = create_timestamp(UtcDateTime::now(), "EasyOFD-TSA");
     let r = OfdSignatureBuilder::new(path.to_string_lossy().into_owned())
         .with_timestamp(ts)
         .sign()
@@ -756,7 +757,7 @@ fn verify_multi_handles_all_broken_signature_paths() {
 fn timestamp_encode_der_long_tsa_name() {
     // TSA name > 127 chars exercises encode_der_length with len >= 0x80.
     let long_name = "A".repeat(200);
-    let ts = create_timestamp(chrono::Utc::now(), &long_name);
+    let ts = create_timestamp(UtcDateTime::now(), &long_name);
     let der = timestamp::encode_der(&ts).unwrap();
     let decoded = timestamp::decode_der(&der).unwrap();
     assert_eq!(decoded.tsa_name, long_name);
@@ -764,7 +765,7 @@ fn timestamp_encode_der_long_tsa_name() {
 
 #[test]
 fn timestamp_decode_der_rejects_wrong_generalized_time_tag() {
-    let ts = create_timestamp(chrono::Utc::now(), "TSA");
+    let ts = create_timestamp(UtcDateTime::now(), "TSA");
     let der = timestamp::encode_der(&ts).unwrap();
     let mut bad = der;
     // First TLV inside SEQUENCE is GeneralizedTime (tag 0x18). Replace with 0x01.
@@ -776,7 +777,7 @@ fn timestamp_decode_der_rejects_wrong_generalized_time_tag() {
 
 #[test]
 fn timestamp_decode_der_rejects_wrong_utf8_string_tag() {
-    let ts = create_timestamp(chrono::Utc::now(), "TSA");
+    let ts = create_timestamp(UtcDateTime::now(), "TSA");
     let der = timestamp::encode_der(&ts).unwrap();
     let mut bad = der;
     // Skip SEQUENCE tag+len (2 bytes), then GeneralizedTime TLV to find UTF8String.
@@ -792,7 +793,7 @@ fn timestamp_decode_der_rejects_wrong_utf8_string_tag() {
 
 #[test]
 fn timestamp_decode_der_rejects_wrong_oid_tag() {
-    let ts = create_timestamp(chrono::Utc::now(), "TSA");
+    let ts = create_timestamp(UtcDateTime::now(), "TSA");
     let der = timestamp::encode_der(&ts).unwrap();
     let mut bad = der;
     for byte in bad.iter_mut().skip(2) {

@@ -1,7 +1,7 @@
 //! 写入选项。
 
-use chrono::Utc;
 use easyofd_core::OfdMetadata;
+use time::{PlainDateTime, UtcDateTime};
 
 /// OFD 写入选项。
 #[derive(Debug, Clone)]
@@ -12,9 +12,10 @@ pub struct WriteOptions {
 
 impl Default for WriteOptions {
     fn default() -> Self {
+        let now = UtcDateTime::now();
         Self {
             metadata: OfdMetadata {
-                creation_date: Some(Utc::now().naive_utc()),
+                creation_date: Some(PlainDateTime::new(now.date(), now.time())),
                 ..OfdMetadata::default()
             },
         }

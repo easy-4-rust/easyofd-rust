@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### 最低 Rust 版本
+
+- 工作区最低支持 Rust 1.90，以满足 `printpdf` 的字体布局依赖 `azul-layout` 的编译要求。
+
+### 公开时间类型
+
+- OFD 元数据和 `CreationDate` 使用 `time::PlainDateTime`。构造此类值可使用 `time::macros::datetime!`。
+- 证书有效期、CRL 更新时间、印章时间和 `create_timestamp` 使用 `time::UtcDateTime`。可从 `PlainDateTime` 调用 `as_utc()` 构造 UTC 值。
+- OFD 日期文本和 DER 时间字段沿用现有格式。生产和 Fuzz 依赖均移除已停止维护的 `chrono`。
+
 ## [0.1.4] - 2026-09-21
 
 ### CI / Actions 升级

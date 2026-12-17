@@ -8,6 +8,7 @@
 use crate::{ElectronicSeal, SignatureAlgorithm, compute_sm3, hex, xml_escape};
 use easyofd_core::OfdResult;
 use std::io::Write;
+use time::{UtcDateTime, macros::format_description};
 use zip::ZipWriter;
 use zip::write::SimpleFileOptions;
 
@@ -137,7 +138,11 @@ pub(crate) fn sign_multiple_impl(
         SignatureAlgorithm::Sm2WithSm3 => "SM2WithSM3",
         SignatureAlgorithm::Sha256WithRsa => "SHA256WithRSA",
     };
-    let now = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%S").to_string();
+    let now = UtcDateTime::now()
+        .format(format_description!(
+            "[year]-[month]-[day]T[hour]:[minute]:[second]"
+        ))
+        .expect("UTC 时间可用秒级 ISO 格式表示");
 
     let out = std::io::Cursor::new(Vec::new());
     let mut zip = ZipWriter::new(out);

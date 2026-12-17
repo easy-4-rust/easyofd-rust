@@ -11,7 +11,7 @@ repository.workspace = true
 easyofd-core = { workspace = true }
 easyofd-package = { workspace = true }
 thiserror = { workspace = true }
-chrono = { workspace = true }
+time = { workspace = true }
 zip = { workspace = true }
 quick-xml = { workspace = true }
 

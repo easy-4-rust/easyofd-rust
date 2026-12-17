@@ -11,8 +11,8 @@
 //! - Parse the `TimeStampResp` / `TimeStampToken` CMS ContentInfo
 //! - Validate the TSA's certificate chain
 
-use chrono::{DateTime, TimeZone, Utc};
 use easyofd_core::{OfdError, OfdResult};
+use time::{UtcDateTime, macros::format_description};
 
 // ── ASN.1 tag constants ────────────────────────────────────────────────
 const TAG_SEQUENCE: u8 = 0x30;
@@ -27,7 +27,7 @@ const TAG_OID: u8 = 0x06;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TimeStamp {
     /// Timestamp generation time.
-    pub gen_time: DateTime<Utc>,
+    pub gen_time: UtcDateTime,
     /// TSA (Time Stamp Authority) name.
     pub tsa_name: String,
     /// Signature algorithm OID (e.g. `"1.2.3.4.5"` for the stub).
@@ -38,7 +38,7 @@ pub struct TimeStamp {
 ///
 /// The signature OID is set to the stub value `"1.2.3.4.5"`.
 /// No real TSA is contacted.
-pub fn create_timestamp(gen_time: DateTime<Utc>, tsa_name: impl Into<String>) -> TimeStamp {
+pub fn create_timestamp(gen_time: UtcDateTime, tsa_name: impl Into<String>) -> TimeStamp {
     TimeStamp {
         gen_time,
         tsa_name: tsa_name.into(),
@@ -69,8 +69,12 @@ fn encode_der_length(len: usize, out: &mut Vec<u8>) {
 }
 
 /// Encode a DER GeneralizedTime (YYYYMMDDHHMMSSZ format).
-fn encode_generalized_time(dt: DateTime<Utc>, out: &mut Vec<u8>) {
-    let s = dt.format("%Y%m%d%H%M%SZ").to_string();
+fn encode_generalized_time(dt: UtcDateTime, out: &mut Vec<u8>) {
+    let s = dt
+        .format(format_description!(
+            "[year][month][day][hour][minute][second]Z"
+        ))
+        .expect("UTC 时间包含 GeneralizedTime 所需的全部分量");
     out.push(TAG_GENERALIZED_TIME);
     encode_der_length(s.len(), out);
     out.extend_from_slice(s.as_bytes());
@@ -163,36 +167,19 @@ fn decode_der_tlv(der: &[u8], pos: usize) -> OfdResult<(u8, Vec<u8>, usize)> {
 }
 
 /// Decode a GeneralizedTime value (DER value bytes only, no tag/length).
-fn decode_generalized_time(bytes: &[u8]) -> OfdResult<DateTime<Utc>> {
+fn decode_generalized_time(bytes: &[u8]) -> OfdResult<UtcDateTime> {
     let s = std::str::from_utf8(bytes)
         .map_err(|_| OfdError::Conversion("GeneralizedTime: non-UTF-8".into()))?;
-    // Expected format: YYYYMMDDHHMMSSZ
-    if s.len() < 15 || !s.ends_with('Z') {
-        return Err(OfdError::Conversion(format!(
-            "GeneralizedTime: unexpected format: {s}"
-        )));
-    }
-    let year: i32 = s[0..4]
-        .parse()
-        .map_err(|_| OfdError::Conversion("GeneralizedTime: bad year".into()))?;
-    let month: u32 = s[4..6]
-        .parse()
-        .map_err(|_| OfdError::Conversion("GeneralizedTime: bad month".into()))?;
-    let day: u32 = s[6..8]
-        .parse()
-        .map_err(|_| OfdError::Conversion("GeneralizedTime: bad day".into()))?;
-    let hour: u32 = s[8..10]
-        .parse()
-        .map_err(|_| OfdError::Conversion("GeneralizedTime: bad hour".into()))?;
-    let min: u32 = s[10..12]
-        .parse()
-        .map_err(|_| OfdError::Conversion("GeneralizedTime: bad minute".into()))?;
-    let sec: u32 = s[12..14]
-        .parse()
-        .map_err(|_| OfdError::Conversion("GeneralizedTime: bad second".into()))?;
-    Utc.with_ymd_and_hms(year, month, day, hour, min, sec)
-        .single()
-        .ok_or_else(|| OfdError::Conversion("GeneralizedTime: invalid date".into()))
+    // 沿用已有秒级解析，保留末尾 Z 并忽略可选的小数秒。
+    let seconds = s
+        .strip_suffix('Z')
+        .and_then(|value| value.get(..14))
+        .ok_or_else(|| OfdError::Conversion(format!("GeneralizedTime: unexpected format: {s}")))?;
+    UtcDateTime::parse(
+        seconds,
+        format_description!("[year][month][day][hour][minute][second]"),
+    )
+    .map_err(|err| OfdError::Conversion(format!("GeneralizedTime: invalid date: {err}")))
 }
 
 /// Decode an OID from DER value bytes (no tag/length) to dotted-decimal string.
@@ -310,10 +297,11 @@ mod tests {
     #[test]
     fn timestamp_roundtrip() {
         let ts = create_timestamp(
-            Utc.with_ymd_and_hms(2026, 8, 10, 12, 30, 0).unwrap(),
+            time::macros::datetime!(2026-08-10 12:30:00).as_utc(),
             "TestTSA",
         );
         let der = encode_der(&ts).unwrap();
+        assert!(der.windows(15).any(|value| value == b"20260810123000Z"));
         let decoded = decode_der(&der).unwrap();
         assert_eq!(decoded.gen_time, ts.gen_time);
         assert_eq!(decoded.tsa_name, "TestTSA");
@@ -322,7 +310,7 @@ mod tests {
 
     #[test]
     fn encode_starts_with_sequence() {
-        let ts = create_timestamp(Utc::now(), "TSA");
+        let ts = create_timestamp(UtcDateTime::now(), "TSA");
         let der = encode_der(&ts).unwrap();
         assert_eq!(der[0], TAG_SEQUENCE);
     }
@@ -345,14 +333,14 @@ mod tests {
 
     #[test]
     fn create_timestamp_sets_stub_oid() {
-        let ts = create_timestamp(Utc::now(), "MyTSA");
+        let ts = create_timestamp(UtcDateTime::now(), "MyTSA");
         assert_eq!(ts.signature_oid, "1.2.3.4.5");
     }
 
     #[test]
     fn timestamp_roundtrip_various_names() {
         let ts = create_timestamp(
-            Utc.with_ymd_and_hms(2030, 1, 1, 0, 0, 0).unwrap(),
+            time::macros::datetime!(2030-01-01 00:00:00).as_utc(),
             "Long TSA Name With Spaces",
         );
         let der = encode_der(&ts).unwrap();

@@ -2,7 +2,14 @@
 //!
 //! 对应 Java: org.ofdrw.core.basicStructure.ofd.docInfo.CT_DocInfo (CreationDate/ModDate)
 
-use chrono::NaiveDateTime;
+use time::{
+    Date, PlainDateTime, format_description::StaticFormatDescription, macros::format_description,
+};
+
+/// 读入秒级 OFD 日期时间，兼容未补零的日期和时间分量。
+pub(crate) const OFD_DATETIME_INPUT: StaticFormatDescription = format_description!(
+    "[year]-[month padding:none]-[day padding:none]T[hour padding:none]:[minute padding:none]:[second padding:none]"
+);
 
 /// 日期时间值（ofd:CreationDate / ofd:ModDate）。
 ///
@@ -11,12 +18,12 @@ use chrono::NaiveDateTime;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CreationDate {
     /// 解析后的日期时间值。
-    pub value: NaiveDateTime,
+    pub value: PlainDateTime,
 }
 
 impl CreationDate {
-    /// 从 `NaiveDateTime` 创建。
-    pub fn new(value: NaiveDateTime) -> Self {
+    /// 从无时区的日期时间创建。
+    pub fn new(value: PlainDateTime) -> Self {
         Self { value }
     }
 
@@ -24,10 +31,13 @@ impl CreationDate {
     ///
     /// 支持 "2024-05-31T00:00:00" 和 "2024-05-31" 格式。
     pub fn parse(s: &str) -> Option<Self> {
-        let value = NaiveDateTime::parse_from_str(s, "%Y-%m-%dT%H:%M:%S")
+        let value = PlainDateTime::parse(s, OFD_DATETIME_INPUT)
             .or_else(|_| {
-                chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d")
-                    .map(|d| d.and_hms_opt(0, 0, 0).expect("00:00:00 是有效时间"))
+                Date::parse(
+                    s,
+                    format_description!("[year]-[month padding:none]-[day padding:none]"),
+                )
+                .map(Date::midnight)
             })
             .ok()?;
         Some(Self { value })
@@ -36,6 +46,10 @@ impl CreationDate {
     /// 转换为 ISO 字符串。
     #[must_use]
     pub fn to_iso(&self) -> String {
-        self.value.format("%Y-%m-%dT%H:%M:%S").to_string()
+        self.value
+            .format(format_description!(
+                "[year]-[month]-[day]T[hour]:[minute]:[second]"
+            ))
+            .expect("OFD 日期时间包含 ISO 格式所需的全部分量")
     }
 }

@@ -5,6 +5,10 @@ use std::io::{Cursor, Read, Seek};
 
 use easyofd_core::{ContentObject, OfdError, OfdMetadata, OfdPage, OfdResult};
 use easyofd_package::validate_archive;
+use time::{
+    Date, OffsetDateTime, PlainDateTime, format_description::well_known::Rfc3339,
+    macros::format_description,
+};
 
 use crate::parser::{
     doc_path, parse_document_entry, parse_document_resources, parse_ofd_entry, parse_page_entry,
@@ -247,7 +251,7 @@ fn visit_archive<R: Read + Seek>(
         );
         visitor(page_number, page, runs)?;
     }
-    // Parse date strings into NaiveDateTime if present.  Accepts ISO formats
+    // Parse date strings into plain date-time values if present. Accepts ISO formats
     // ("2024-05-31", "2024-05-31T00:00:00") and PDF-style dates
     // ("D:20220708103442+02'34'") that WPS-generated OFD files use.
     // 原始文本保留：roundtrip 时 writer 优先使用 raw 原样输出，避免格式偏差。
@@ -335,23 +339,34 @@ fn writer_regenerates(name: &str, doc_dir: &str, document_file: &str) -> bool {
     false
 }
 
-/// 解析 OFD 文档日期字符串为 `NaiveDateTime`。
+/// 解析 OFD 文档日期字符串为无时区日期时间。
 ///
 /// 支持多种输入：RFC3339 带时区（`"2021-05-28T12:50:45+08:00"`）、
 /// ISO（`"2024-05-31T00:00:00"`、`"2020-12-08 18:17:21"`）、裸日期
 /// （`"2024-05-31"`、无前导零的 `"2023-7-12"`），以及 WPS 生成文件中
 /// 出现的 PDF 风格日期（`"D:20220708103442+02'34'"`）。
-fn parse_ofd_date(s: &str) -> Option<chrono::NaiveDateTime> {
-    if let Ok(dt) = chrono::DateTime::parse_from_rfc3339(s) {
-        return Some(dt.naive_utc());
+fn parse_ofd_date(s: &str) -> Option<PlainDateTime> {
+    if let Ok(dt) = OffsetDateTime::parse(s, &Rfc3339) {
+        let utc = dt.to_utc();
+        return Some(PlainDateTime::new(utc.date(), utc.time()));
     }
-    for fmt in ["%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M:%S"] {
-        if let Ok(dt) = chrono::NaiveDateTime::parse_from_str(s, fmt) {
+    for format in [
+        format_description!(
+            "[year]-[month padding:none]-[day padding:none]T[hour padding:none]:[minute padding:none]:[second padding:none]"
+        ),
+        format_description!(
+            "[year]-[month padding:none]-[day padding:none] [hour padding:none]:[minute padding:none]:[second padding:none]"
+        ),
+    ] {
+        if let Ok(dt) = PlainDateTime::parse(s, format) {
             return Some(dt);
         }
     }
-    if let Ok(d) = chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d") {
-        return d.and_hms_opt(0, 0, 0);
+    if let Ok(date) = Date::parse(
+        s,
+        format_description!("[year]-[month padding:none]-[day padding:none]"),
+    ) {
+        return Some(date.midnight());
     }
     // PDF-style date ("D:20220708103442+02'34'"): extract the leading run of
     // digits (YYYYMMDDHHMMSS) and ignore the timezone offset.
@@ -362,7 +377,11 @@ fn parse_ofd_date(s: &str) -> Option<chrono::NaiveDateTime> {
         .chars()
         .take_while(|c| c.is_ascii_digit())
         .collect();
-    chrono::NaiveDateTime::parse_from_str(&digits[..digits.len().min(14)], "%Y%m%d%H%M%S").ok()
+    PlainDateTime::parse(
+        &digits[..digits.len().min(14)],
+        format_description!("[year][month][day][hour][minute][second padding:none]"),
+    )
+    .ok()
 }
 
 /// 将页面上所有文本对象合并为一个字符串。
@@ -378,4 +397,26 @@ pub(crate) fn page_text(page: &OfdPage) -> String {
         })
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+#[cfg(test)]
+mod date_tests {
+    use easyofd_core::model::creation_date::CreationDate;
+
+    use super::parse_ofd_date;
+
+    #[test]
+    fn ofd_date_formats_keep_the_existing_time_values() {
+        for (source, expected) in [
+            ("2021-05-28T12:50:45+08:00", "2021-05-28T04:50:45"),
+            ("2024-05-31T12:34:56", "2024-05-31T12:34:56"),
+            ("2020-12-08 18:17:21", "2020-12-08T18:17:21"),
+            ("2023-7-12", "2023-07-12T00:00:00"),
+            ("D:20220708103442+02'34'", "2022-07-08T10:34:42"),
+        ] {
+            let date = parse_ofd_date(source).expect("应支持已有 OFD 日期格式");
+            assert_eq!(CreationDate::new(date).to_iso(), expected, "{source}");
+        }
+        assert!(parse_ofd_date("2024-02-30").is_none());
+    }
 }

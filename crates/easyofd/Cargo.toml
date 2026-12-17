@@ -20,7 +20,7 @@ easyofd-template = { workspace = true }
 easyofd-writer = { workspace = true }
 
 [dev-dependencies]
-chrono = { workspace = true }
+time = { workspace = true }
 zip = { workspace = true }
 trybuild = { workspace = true }
 serde = { workspace = true }

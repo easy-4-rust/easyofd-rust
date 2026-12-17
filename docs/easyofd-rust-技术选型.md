@@ -1,7 +1,7 @@
 # easyofd-rust 技术选型文档
 
 > **参考来源**：[ddd4j-ddd4r 依赖映射对照表](../../workspace-ddd4r/ddd4r/docs/ddd4j-ddd4r-依赖映射对照表.md)
-> **项目基线**：easyofd-rust v0.1.2，Rust 1.88+，Edition 2024，Resolver 3
+> **历史基线**为 easyofd-rust v0.1.2、Rust 1.88、Edition 2024 和 Resolver 3。
 > **版本**：V1.2.0
 > **最后更新**：2026-09-10
 
@@ -28,7 +28,7 @@
 | ZIP 读写 | `java.util.zip` / Apache Commons Compress | **zip** | `zip` | 8.6.0 | ✅ | deflate 压缩，ZIP 读写，`ZipWriter`/`ZipArchive` |
 | XML 解析 | SAX (`javax.xml.parsers.SAXParser`) | **quick-xml** | `quick-xml` | 0.41.0 | ✅ | SAX 流式解析，内存效率高，支持编码检测 |
 | XML 生成 | DOM / JAXB | **quick-xml** | `quick-xml` | 0.41.0 | ✅ | 事件 Writer，不构造完整 DOM 树 |
-| 时间处理 | `java.time.LocalDateTime` | **chrono** | `chrono` | 0.4.45 | ✅ | `NaiveDateTime`，零时区依赖 |
+| 时间处理 | `java.time.LocalDateTime` | **time** | `time` | 0.3.55 | ✅ | 文档日期用 `PlainDateTime`，签章 UTC 时间用 `UtcDateTime` |
 | 错误处理 | Java checked exceptions | **thiserror** | `thiserror` | 2.0.18 | ✅ | 派生宏生成 `Error` trait 实现 |
 | 序列化 | Jackson / JAXB | **serde** (未来) | `serde` | — | 🗓️ | 当前手动 XML，未来可选 serde 映射 |
 
@@ -75,7 +75,7 @@
 | ddd4r 技术选型 | easyofd-rust 是否采用 | 说明 |
 |:---|:---:|:---|
 | `thiserror` 错误处理 | ✅ | `OfdError` enum + `thiserror` 派生 |
-| `chrono` 时间处理 | ✅ | 文档时间戳 |
+| `time` 时间处理 | ✅ | 文档日期与签章时间戳 |
 | `quick-xml` XML 处理 | ✅ | OFD XML 解析与生成 |
 | `zip` 文件处理 | ✅ | OFD ZIP 包读写 |
 | `serde` 序列化 | 🗓️ | 未来可选，当前手动 XML |
@@ -113,9 +113,9 @@
 | 策略 | 说明 |
 |:---|:---|
 | Workspace 统一版本 | 所有 crate 通过 `[workspace.dependencies]` 统一版本 |
-| 最小 features | `zip` 只启用 `deflate`，`chrono` 只启用 `clock` + `std` |
+| 最小 features | `zip` 只启用 `deflate`，`time` 的 `local-offset` 仅由签章 crate 启用 |
 | 无默认 feature 滥用 | 每个 crate 明确声明所需 feature |
-| MSRV 锁定 | `rust-version = "1.88"`，CI 验证 |
+| MSRV 锁定 | 当前工作区设置 `rust-version = "1.90"`，由三平台 CI 验证 |
 
 ---
 

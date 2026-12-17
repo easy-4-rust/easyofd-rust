@@ -11,6 +11,7 @@ mod ses_v4_container;
 mod ses_v5_container;
 
 use std::path::{Path, PathBuf};
+use time::{OffsetDateTime, UtcDateTime, macros::format_description};
 
 use crate::errors::SignError;
 
@@ -57,16 +58,23 @@ pub(crate) fn sm2_sign_with_sm3(
 ///
 /// 对应 Java: `new ASN1GeneralizedTime(new Date(), Locale.CHINA)`
 pub(crate) fn generalized_time_now() -> String {
-    chrono::Utc::now().format("%Y%m%d%H%M%SZ").to_string()
+    UtcDateTime::now()
+        .format(format_description!(
+            "[year][month][day][hour][minute][second]Z"
+        ))
+        .expect("UTC 时间可用 GeneralizedTime 格式表示")
 }
 
 /// 当前本地时间 UTF-8 字节，用于 V1 timeInfo。
 ///
 /// 对应 Java: `LocalDateTime.now().format("yyyy-MM-dd HH:mm:ss").getBytes(UTF_8)`
 pub(crate) fn local_time_utf8_bytes() -> Vec<u8> {
-    chrono::Local::now()
-        .format("%Y-%m-%d %H:%M:%S")
-        .to_string()
+    OffsetDateTime::now_local()
+        .unwrap_or_else(|_| OffsetDateTime::now_utc())
+        .format(format_description!(
+            "[year]-[month]-[day] [hour]:[minute]:[second]"
+        ))
+        .expect("本地时间包含签章时间所需的全部分量")
         .into_bytes()
 }
 
