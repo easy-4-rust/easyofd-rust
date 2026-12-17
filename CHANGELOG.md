@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-17
+
 ### 最低 Rust 版本
 
 - 工作区最低支持 Rust 1.90，以满足 `printpdf` 的字体布局依赖 `azul-layout` 的编译要求。
@@ -16,6 +18,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - OFD 元数据和 `CreationDate` 使用 `time::PlainDateTime`。构造此类值可使用 `time::macros::datetime!`。
 - 证书有效期、CRL 更新时间、印章时间和 `create_timestamp` 使用 `time::UtcDateTime`。可从 `PlainDateTime` 调用 `as_utc()` 构造 UTC 值。
 - OFD 日期文本和 DER 时间字段沿用现有格式。生产和 Fuzz 依赖均移除已停止维护的 `chrono`。
+
+### PDF 转换和依赖
+
+- OFD → PDF 使用 `printpdf` 0.13 系列（锁定 0.13.2），PDF → OFD 使用 `lopdf` 0.47，字体解析使用 `skrifa` 0.50。
+- 修复 PDF 转换中的字体子集、路径结构和 Unicode 映射。PDF 文本回归测试直接核对解码后的操作符、字号和颜色。
+- 对齐 ofdrw 2.4.0 的文本渲染与 SM2 互操作行为。
+
+### 签章验证与资源限制
+
+- 实现 SM2 GB/T 35275 与 CMS 签章验证，增加服务端密码运算和渲染资源限制。
 
 ## [0.1.4] - 2026-09-21
 

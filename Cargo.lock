@@ -718,7 +718,7 @@ dependencies = [
 
 [[package]]
 name = "easyofd"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "easyofd-archive",
  "easyofd-convert",
@@ -743,7 +743,7 @@ dependencies = [
 
 [[package]]
 name = "easyofd-archive"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "easyofd-core",
  "quick-xml",
@@ -754,7 +754,7 @@ dependencies = [
 
 [[package]]
 name = "easyofd-async"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "easyofd",
  "tokio",
@@ -762,7 +762,7 @@ dependencies = [
 
 [[package]]
 name = "easyofd-convert"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "easyofd-core",
  "easyofd-font",
@@ -779,7 +779,7 @@ dependencies = [
 
 [[package]]
 name = "easyofd-core"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "quick-xml",
  "thiserror",
@@ -788,7 +788,7 @@ dependencies = [
 
 [[package]]
 name = "easyofd-crypto"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "cbc 0.2.1",
  "easyofd-core",
@@ -799,7 +799,7 @@ dependencies = [
 
 [[package]]
 name = "easyofd-derive"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "easyofd-derive-impl",
  "proc-macro2",
@@ -809,7 +809,7 @@ dependencies = [
 
 [[package]]
 name = "easyofd-derive-impl"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "easyofd-core",
  "proc-macro2",
@@ -819,18 +819,18 @@ dependencies = [
 
 [[package]]
 name = "easyofd-ffi"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "easyofd",
 ]
 
 [[package]]
 name = "easyofd-font"
-version = "0.1.4"
+version = "0.2.0"
 
 [[package]]
 name = "easyofd-gm"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "aes 0.8.4",
  "cbc 0.1.2",
@@ -850,21 +850,21 @@ dependencies = [
 
 [[package]]
 name = "easyofd-graphics2d"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "easyofd-core",
 ]
 
 [[package]]
 name = "easyofd-layout"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "easyofd-core",
 ]
 
 [[package]]
 name = "easyofd-markdown"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "easyofd-core",
  "easyofd-layout",
@@ -876,7 +876,7 @@ dependencies = [
 
 [[package]]
 name = "easyofd-package"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "easyofd-core",
  "zip",
@@ -884,7 +884,7 @@ dependencies = [
 
 [[package]]
 name = "easyofd-reader"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "criterion",
  "easyofd-core",
@@ -898,7 +898,7 @@ dependencies = [
 
 [[package]]
 name = "easyofd-signature"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "der",
  "easyofd-core",
@@ -920,7 +920,7 @@ dependencies = [
 
 [[package]]
 name = "easyofd-template"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "easyofd-core",
  "easyofd-package",
@@ -932,7 +932,7 @@ dependencies = [
 
 [[package]]
 name = "easyofd-tool"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "clap",
  "easyofd",
@@ -946,7 +946,7 @@ dependencies = [
 
 [[package]]
 name = "easyofd-wasm"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "easyofd-core",
  "easyofd-reader",
@@ -959,7 +959,7 @@ dependencies = [
 
 [[package]]
 name = "easyofd-writer"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "criterion",
  "easyofd-core",

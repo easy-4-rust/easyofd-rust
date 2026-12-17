@@ -387,7 +387,7 @@ dependencies = [
 
 [[package]]
 name = "easyofd-core"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "quick-xml",
  "thiserror",
@@ -408,7 +408,7 @@ dependencies = [
 
 [[package]]
 name = "easyofd-gm"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "aes 0.8.4",
  "cbc 0.1.2",
@@ -428,7 +428,7 @@ dependencies = [
 
 [[package]]
 name = "easyofd-package"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "easyofd-core",
  "zip",
@@ -436,7 +436,7 @@ dependencies = [
 
 [[package]]
 name = "easyofd-reader"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "easyofd-core",
  "easyofd-package",
@@ -448,7 +448,7 @@ dependencies = [
 
 [[package]]
 name = "easyofd-signature"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "der",
  "easyofd-core",

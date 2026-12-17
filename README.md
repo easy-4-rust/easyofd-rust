@@ -22,7 +22,7 @@
 
 ---
 
-> **Current version**: `0.1.2` (published on crates.io)<br>
+> **Workspace version**: `0.2.0`<br>
 > **Minimum Rust version for this workspace** is `1.90`.<br>
 > **Edition**: `2024`<br>
 > **Workspace Resolver**: `3`<br>
@@ -108,7 +108,7 @@ See [docs/easyofd-rust-Architecture.md](docs/easyofd-rust-Architecture.md) for t
 
 ```toml
 [dependencies]
-easyofd = "0.1"
+easyofd = "0.2"
 ```
 
 ### 1. Write with Derive Macro
@@ -294,7 +294,7 @@ where applicable — see [docs/usage-guide.md](docs/usage-guide.md).
 
 ## Workspace
 
-21 crates across 4 groups (all published to crates.io as `0.1.2`):
+The `0.2.0` workspace contains 21 crates across 4 groups:
 
 | Group | Crates |
 |---|---|
