@@ -2,6 +2,12 @@
 
 > easyofd-rust 的规格事实源（对齐 liteflow `docs/superpowers` 结构）。
 
+## 当前 Rust 兼容性要求
+
+工作区最低支持 Rust 1.90，满足 `printpdf` 的字体布局依赖 `azul-layout` 的编译要求。版本以 [Cargo.toml](../../Cargo.toml) 为准。
+
+CI 在 Linux、macOS、Windows 上验证 Rust 1.90 和 stable，并保留格式、基准构建、覆盖率及 PDF 保真回归检查。无锁文件的下游依赖解析也使用当前最低版本。
+
 ## 当前增量任务（2026-10-14）
 
 依据 OFDRW `7459e350` → `84e9eb26` 的净差异补充任务；Java 项目版本仍为 2.4.0。已按用户追加授权实施并完成本地验证；跨平台CI与MSRV1.88已通过，两计划ARCHIVED。不覆盖下方历史验收记录。

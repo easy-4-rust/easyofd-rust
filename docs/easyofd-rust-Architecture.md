@@ -36,7 +36,7 @@
 |---|---|
 | Project | easyofd-rust |
 | Version | 0.1.1 |
-| Applicable Code | workspace edition 2024, resolver 3, rust-version 1.88 |
+| Current workspace toolchain | Edition 2024, resolver 3, Rust 1.90 or later |
 | Form Factor | Rust library / Cargo workspace |
 | License | Apache-2.0 |
 
@@ -120,7 +120,7 @@ OFD File (GB/T 33190-2016 ZIP) / Markdown Text
 | ID | Constraint | Verification |
 |---|---|---|
 | C-001 | No `unsafe` | `#![forbid(unsafe_code)]` compile-time |
-| C-002 | MSRV ≥ Rust 1.88, Edition 2024 | CI MSRV job |
+| C-002 | Minimum Rust version 1.90, Edition 2024 | CI MSRV jobs on Linux, macOS and Windows |
 | C-003 | No C/C++ FFI dependencies | Dependency audit |
 | C-004 | ZIP entries ≤ 20,000, total uncompressed ≤ 1 GB | `PackageLimits` validation |
 

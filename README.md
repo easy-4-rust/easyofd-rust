@@ -7,7 +7,7 @@
 **Idiomatic Rust OFD library — Builder pattern, compile-time derive, GB/T 33190-2016 compliant**
 
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
-[![Rust](https://img.shields.io/badge/rust-1.88%2B-orange.svg)](https://www.rust-lang.org)
+[![Rust](https://img.shields.io/badge/rust-1.90%2B-orange.svg)](https://www.rust-lang.org)
 [![unsafe forbidden](https://img.shields.io/badge/unsafe-forbidden-success.svg)](https://github.com/rust-secure-code/safety-dance)
 [![crates.io](https://img.shields.io/crates/v/easyofd.svg)](https://crates.io/crates/easyofd)
 
@@ -23,7 +23,7 @@
 ---
 
 > **Current version**: `0.1.2` (published on crates.io)<br>
-> **MSRV**: Rust `1.88`<br>
+> **Minimum Rust version for this workspace** is `1.90`.<br>
 > **Edition**: `2024`<br>
 > **Workspace Resolver**: `3`<br>
 > **License**: Apache-2.0
