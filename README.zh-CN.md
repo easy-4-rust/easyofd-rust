@@ -22,7 +22,7 @@
 
 ---
 
-> **当前版本**：`0.1.2`（已发布至 crates.io）<br>
+> **工作区版本**：`0.2.0`<br>
 > **当前工作区最低支持** Rust `1.90`。<br>
 > **Edition**：`2024`<br>
 > **Workspace Resolver**：`3`<br>
@@ -107,7 +107,7 @@ easyofd-rust（21 个 crate）
 
 ```toml
 [dependencies]
-easyofd = "0.1"
+easyofd = "0.2"
 ```
 
 ### 1. 派生宏写入
@@ -291,7 +291,7 @@ signed.save("signed.ofd")?;
 
 ## Workspace
 
-21 个 crate，4 组（全部以 `0.1.2` 发布至 crates.io）：
+`0.2.0` 工作区包含 21 个 crate，分为 4 组：
 
 | 分组 | Crate |
 |---|---|

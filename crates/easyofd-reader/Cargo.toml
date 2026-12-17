@@ -19,10 +19,8 @@ quick-xml = { workspace = true }
 workspace = true
 
 [dev-dependencies]
-# 钉到 crates.io 已存在的 0.1.0：reader(dev)↔writer(normal) 循环依赖使
-# cargo publish 无法让两者都要求 ^0.1.1（发布 reader 需 writer 0.1.1 存在，
-# 发布 writer 需 reader 0.1.1 存在）。dev-dep 不进发布包，本地构建仍走 path 源码（0.1.1 满足 ^0.1.0）。
-easyofd-writer = { path = "../easyofd-writer", version = "0.1.0" }
+# 工作区测试使用当前的 writer。仅声明 path，让 Cargo 在发布 reader 时省略这条开发依赖，避免发布顺序形成循环。
+easyofd-writer = { path = "../easyofd-writer" }
 criterion = { workspace = true }
 
 [[bench]]
