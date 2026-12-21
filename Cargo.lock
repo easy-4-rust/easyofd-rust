@@ -769,7 +769,7 @@ dependencies = [
  "easyofd-reader",
  "easyofd-writer",
  "image",
- "lopdf",
+ "lopdf 0.48.0",
  "printpdf",
  "skrifa",
  "thiserror",
@@ -1393,6 +1393,32 @@ dependencies = [
  "nom",
  "rand 0.10.2",
  "rangemap",
+ "sha2 0.11.0",
+ "stringprep",
+ "thiserror",
+ "weezl",
+]
+
+[[package]]
+name = "lopdf"
+version = "0.48.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e32d92ba4102ffe82657c3a174078dac23c6ba3190357ff0dd4e8c10585a3328"
+dependencies = [
+ "aes 0.9.2",
+ "bitflags",
+ "brotli-decompressor",
+ "cbc 0.2.1",
+ "ecb",
+ "encoding_rs",
+ "flate2",
+ "getrandom 0.4.3",
+ "indexmap",
+ "itoa",
+ "log",
+ "md-5",
+ "nom",
+ "rangemap",
  "rayon",
  "sha2 0.11.0",
  "stringprep",
@@ -1731,7 +1757,7 @@ dependencies = [
  "flate2",
  "getrandom 0.4.3",
  "glyph-names",
- "lopdf",
+ "lopdf 0.47.0",
  "rust-fontconfig",
  "serde",
  "serde_derive",
